@@ -20,8 +20,7 @@ back as a mesh, with velocities for motion blur.
 ## Requirements
 
 Blender 4.3 or newer, on Windows or Linux with a Vulkan GPU, or on a Mac with
-Apple silicon. On a Mac the engine also needs Xcode with its Metal Toolchain
-(`xcodebuild -downloadComponent MetalToolchain`).
+Apple silicon.
 
 ## Install
 
@@ -74,8 +73,7 @@ material you can edit. It is a closed volume whose faces lie on the container,
 so hide the container or make it glass. *Render from Alembic* plays the bake
 through Blender's own Alembic cache instead, for render farms and other programs.
 
-**Limits.** One liquid, with no simulated air, foam or bubbles. On Macs, outlets
-with a volume rate or an orifice are not available.
+**Limits.** One liquid, with no simulated air, foam or bubbles.
 
 ## How it works
 
