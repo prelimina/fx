@@ -5,6 +5,7 @@ Run: python -m pytest tests/test_host.py -q
 
 import json
 import os
+import shutil
 import sys
 import types
 
@@ -26,8 +27,9 @@ pytestmark = pytest.mark.skipif(build_stub_engine.compiler() is None, reason="no
 
 @pytest.fixture(scope="module")
 def engine(tmp_path_factory):
-    # A path no ASCII-only code survives.
-    return build_stub_engine.build(str(tmp_path_factory.mktemp("engine č")))
+    # Loaded from a path no ASCII-only code survives; MinGW cannot write to one.
+    built = build_stub_engine.build(str(tmp_path_factory.mktemp("stub")))
+    return shutil.copy(built, tmp_path_factory.mktemp("engine č"))
 
 
 @pytest.fixture
