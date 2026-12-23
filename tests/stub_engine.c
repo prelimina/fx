@@ -7,6 +7,7 @@
  * playback, checkpoints and Alembic.
  *
  * STUB_ENGINE=limit  initialize fails as past a particle limit
+ * STUB_ENGINE=first  a first start: initialize compiles GPU programs for 3 s
  * STUB_ENGINE=crash  the process dies in the first advance
  *
  *   cc -shared -fPIC -o libliquidizer_engine.so tests/stub_engine.c
@@ -85,6 +86,14 @@ static uint32_t frame_of(double time) { return (uint32_t)(time / STEP + 0.5); }
 API uint32_t prelimina_api_version(void) { return 1; }
 API const char *prelimina_version(void) { return "stub"; }
 API uint32_t prelimina_max_particles(void) { return 1000000; }
+static volatile uint64_t g_compiled;
+static int g_stepped;
+API int prelimina_first_start(void) { return mode("first") && !g_stepped; }
+API void prelimina_compile_progress(uint64_t *finished, uint64_t *requested)
+{
+    if (finished) *finished = g_compiled;
+    if (requested) *requested = g_compiled;
+}
 API const char *prelimina_last_error_code(void) { return g_code; }
 API const char *prelimina_last_error_message(void) { return g_message; }
 
@@ -122,6 +131,10 @@ API int prelimina_session_initialize(void *handle)
 {
     if (mode("limit"))
         return fail(RUNTIME, "initialize_failed", "2000000 exceeds flip.particles.max_particles");
+    while (mode("first") && g_compiled < 500) {
+        SLEEP_MS(60);
+        g_compiled += 10;
+    }
     ((session *)handle)->ready = 1;
     return OK;
 }
@@ -136,6 +149,7 @@ API int prelimina_session_advance_to(void *handle, double end, uint32_t *steps)
     if (end <= s->time) return fail(1, "invalid_advance_time", "end time is not after the current time");
     if (mode("crash")) _exit(3);
     SLEEP_MS(20);
+    g_stepped = 1;
     if (steps) *steps = frame_of(end - s->time);
     s->time = end;
     return OK;

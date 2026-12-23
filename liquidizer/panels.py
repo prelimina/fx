@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 PLASMICA d.o.o.
 # SPDX-License-Identifier: GPL-3.0-or-later
 """N-panel panels: a helper (simulation settings, grid info, bake/cache)
-and a per-object role panel.
+and a per-object role panel, and the progress of the engine's first start.
 Draw only — generation lives in ``operators``/``scene_io``."""
 
 from __future__ import annotations
@@ -14,7 +14,25 @@ import bpy.utils.previews
 from . import bridge, mapping, operators, properties, scene_io
 
 
+OPTIMIZING = "Optimizing Liquidizer for your PC"
 _icons = None  # preview collection, while registered
+_shown: str | None = None  # the optimizing text in the status bar
+
+
+def _show_optimizing() -> float:
+    """Timer: keep the status bar, which shows with the sidebar closed too, and
+    the panel's progress bar up to date during the engine's first start."""
+    global _shown
+    start = bridge.first_start
+    text = None if start is None else f"{OPTIMIZING}: {start.share:.0%}. Only the first time and after updates."
+    if text != _shown:
+        _shown = text
+        for window in bpy.context.window_manager.windows:
+            window.workspace.status_text_set(text)
+            for area in window.screen.areas:
+                if area.type == "VIEW_3D":
+                    area.tag_redraw()
+    return 0.25
 
 
 class LIQUIDIZER_PT_simulation(bpy.types.Panel):
@@ -61,7 +79,12 @@ class LIQUIDIZER_PT_simulation(bpy.types.Panel):
         layout.prop(props, "preview_particles")
         if props.cache_path:
             layout.label(text=f"Cache: {props.cache_frames} frames")
-        if props.last_status:
+        start = bridge.first_start  # once: the bake's thread clears it
+        if start is not None:
+            layout.label(text=OPTIMIZING, icon="INFO")
+            layout.progress(factor=start.share, text=f"{start.share:.0%}")
+            layout.label(text="Only the first time and after updates")
+        elif props.last_status:
             layout.label(text=props.last_status, icon="INFO")
         box = layout.box()
         box.label(text="Grid Info (current frame)", icon="GRID")
@@ -172,9 +195,11 @@ def register():
     _icons.load("logo", os.path.join(os.path.dirname(__file__), "logo.png"), "IMAGE")
     for cls in CLASSES:
         bpy.utils.register_class(cls)
+    bpy.app.timers.register(_show_optimizing, persistent=True)
 
 
 def unregister():
+    bpy.app.timers.unregister(_show_optimizing)
     for cls in reversed(CLASSES):
         bpy.utils.unregister_class(cls)
     bpy.utils.previews.remove(_icons)

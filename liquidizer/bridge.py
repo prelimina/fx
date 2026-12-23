@@ -11,9 +11,11 @@ No ``bpy`` here.
 
 from __future__ import annotations
 
+import math
 import os
 import subprocess
 import sys
+import time
 from dataclasses import dataclass, field
 
 import numpy as np
@@ -28,6 +30,9 @@ HOST = os.path.join(os.path.dirname(os.path.abspath(__file__)), "host", "main.py
 LIMIT_URL = "https://github.com/prelimina/fx#alpha"
 # Most particles the engine runs, 0 for no limit; None until it first starts.
 particle_limit: int | None = None
+# While an engine works on its first start on this computer; else None. Read by the
+# user interface.
+first_start: "FirstStart | None" = None
 # Closing the GPU device takes well under a second; a hung driver never ends.
 _EXIT_TIMEOUT_S = 20.0
 
@@ -78,6 +83,33 @@ class ParticlePositions:
     positions: np.ndarray = field(default_factory=_empty_vec3)
 
 
+class FirstStart:
+    """How far the engine's first start on a computer is: it compiles its GPU
+    programs until the first step is done."""
+
+    # (programs compiled, share of the time) of a small dam break: 45 s on a
+    # desktop. The first two stages load the solver's modules and compile
+    # nothing for 10 s and more.
+    STAGES = ((0, 0.0), (10, 0.3), (30, 0.65), (120, 0.78), (200, 0.85), (270, 0.9), (330, 0.95), (400, 0.99))
+
+    def __init__(self):
+        self._stage = 0
+        self._since = time.monotonic()
+
+    def compiled(self, programs: int) -> None:
+        stage = sum(programs >= count for count, _share in self.STAGES) - 1
+        if stage > self._stage:
+            self._stage, self._since = stage, time.monotonic()
+
+    @property
+    def share(self) -> float:
+        """0 to 1, never falling. Within a stage it moves with the time, ever
+        slower towards the next."""
+        stage, since = self._stage, self._since
+        low, high = self.STAGES[stage][1], self.STAGES[min(stage + 1, len(self.STAGES) - 1)][1]
+        return low + (high - low) * (1.0 - math.exp((since - time.monotonic()) / 6.0))
+
+
 def _creation_flags() -> int:
     """Windows: share Blender's console if it has one (the engine logs there),
     and never open a new one."""
@@ -90,7 +122,8 @@ def _creation_flags() -> int:
 class _Host:
     """A running engine host. Not thread-safe: one owner at a time."""
 
-    def __init__(self, lib_path: str):
+    def __init__(self, lib_path: str, simulates: bool = False):
+        self._first_start: FirstStart | None = None
         global particle_limit
         if not os.path.isfile(lib_path):
             raise FileNotFoundError(f"Liquidizer engine not found: {lib_path}")
@@ -101,6 +134,8 @@ class _Host:
         try:
             self.info = self.call("info")
             particle_limit = self.info["max_particles"]
+            if self.info["first_start"] and simulates:
+                self._first_start = FirstStart()
         except BaseException:
             self.close()
             raise
@@ -113,9 +148,25 @@ class _Host:
 
     def exchange(self, method: str, **arguments) -> tuple[object, dict]:
         """(result, arrays) of one engine call."""
+        global first_start
+        if self._first_start is None:
+            return self._exchange(method, arguments)
+        first_start = self._first_start
+        try:
+            result = self._exchange(method, arguments)
+        finally:
+            first_start = None
+        if method == "advance_to":
+            self._first_start = None
+        return result
+
+    def _exchange(self, method: str, arguments: dict) -> tuple[object, dict]:
         try:
             wire.write(self.process.stdin, {"method": method, "arguments": arguments})
-            reply, arrays = wire.read(self.process.stdout)
+            while "progress" in (message := wire.read(self.process.stdout))[0]:
+                if self._first_start is not None:
+                    self._first_start.compiled(message[0]["progress"])
+            reply, arrays = message
         except (OSError, EOFError, ValueError) as exc:
             try:
                 code = self.process.wait(_EXIT_TIMEOUT_S)
@@ -194,7 +245,7 @@ class Session:
     def __init__(self, lib_path: str, setup_path: str, backend: str = DEFAULT_BACKEND):
         self.setup_path = setup_path
         self.backend = backend
-        self.host: _Host | None = _Host(lib_path)
+        self.host: _Host | None = _Host(lib_path, simulates=True)
         try:
             self.host.call("create", setup_path=setup_path, backend=backend)
         except BaseException:

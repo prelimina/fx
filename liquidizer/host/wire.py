@@ -7,7 +7,9 @@ object, and then the raw bytes of the arrays its ``arrays`` member lists as
 ``[name, dtype, shape]``, in that order.
 
 A request has ``method`` and ``arguments``; its reply has ``result``, or
-``error`` with ``status``, ``code`` and ``message``.
+``error`` with ``status``, ``code`` and ``message``. Before the reply can come
+messages with only ``progress``: how many GPU programs the engine has compiled
+since the host started.
 """
 
 from __future__ import annotations

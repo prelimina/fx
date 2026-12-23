@@ -7,6 +7,8 @@ import json
 import os
 import shutil
 import sys
+import threading
+import time
 import types
 
 import numpy as np
@@ -41,7 +43,9 @@ def setup(tmp_path):
 
 def test_session(engine, setup, tmp_path):
     with bridge.Session(engine, setup) as session:
-        assert session.host.info == {"api_version": 1, "version": "stub", "max_particles": 1_000_000}
+        assert session.host.info == {"api_version": 1, "version": "stub", "max_particles": 1_000_000,
+                                     "first_start": False}
+        assert bridge.first_start is None
         assert bridge.particle_limit == 1_000_000  # what the panel shows
         session.initialize()
         assert session.advance_to(0.05) == 10
@@ -94,6 +98,25 @@ def test_particle_limit_is_explained(engine, setup, monkeypatch):
         session.initialize()
     assert error.value.code == "particle_limit"
     assert "1,000,000 particles" in error.value.message and "lower the resolution" in error.value.message
+
+
+def test_the_first_start_reports_its_progress(engine, setup, monkeypatch):
+    monkeypatch.setenv("STUB_ENGINE", "first")
+    assert bridge.Bridge(engine).validate_setup('{"initial_interfaces": []}', None).ok
+    assert bridge.first_start is None  # validation compiles nothing
+    shares = []
+    with bridge.Session(engine, setup) as session:
+        thread = threading.Thread(target=session.initialize)
+        thread.start()
+        while thread.is_alive():
+            if (start := bridge.first_start) is not None:
+                shares.append(start.share)
+            time.sleep(0.02)
+        assert bridge.first_start is None  # a preview may wait here for long
+        assert shares == sorted(shares) and shares[0] < 0.1 and 0.95 < shares[-1] < 1.0, shares[::10]
+        assert session.advance_to(0.05) == 10  # the pipe is in step again
+        session.advance_to(0.1)
+        assert session.host._first_start is None
 
 
 def test_a_crash_is_an_error(engine, setup, monkeypatch):

@@ -118,9 +118,7 @@ class LIQUIDIZER_OT_validate_setup(bpy.types.Operator):
 # of a ~370k-particle dam break is ~23 MB and takes ~0.2 s to write.
 CHECKPOINT_INTERVAL_S = 30.0
 CHECKPOINT_NAME = "checkpoint.bin"
-# The engine compiles its shaders once per PC: 40 s instead of 5 for a small
-# dam break. Short, or the sidebar cuts it off.
-STARTING = "Preparing GPU, slow the first time"
+STARTING = "Starting the engine"
 META_VERSION = 2
 
 

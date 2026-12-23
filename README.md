@@ -43,7 +43,8 @@ in the menu of *Get Extensions* installs it.
 
 *Add > Liquidizer > Quick Setup: Dam Break*, then **Bake Cache** in the
 **Liquidizer** tab of the sidebar (N). Play the timeline. The first bake on a
-computer starts slowly, because the engine prepares its GPU programs once.
+computer, and after an update, first optimizes Liquidizer for its graphics card;
+a progress bar shows how far it is.
 
 ## Use
 

@@ -12,6 +12,23 @@ outlives Blender. Nothing here uses Blender.
 
 import os
 import sys
+import threading
+
+REPORT_S = 0.2
+
+
+def report(engine, send, done: threading.Event) -> None:
+    """Thread, during a call: send the number of compiled GPU programs whenever
+    it moved, until ``done``. The reply is only written after this has ended."""
+    last = 0
+    while not done.wait(REPORT_S):
+        now = engine.compiled_programs()
+        if now != last:
+            last = now
+            try:
+                send({"progress": now})
+            except OSError:
+                return  # Blender is gone; the main thread finds out
 
 
 def main() -> None:
@@ -38,7 +55,18 @@ def main() -> None:
                 loaded = engine.Engine(sys.argv[1])
             if request["method"] not in engine.Engine.METHODS:
                 raise ValueError(f"unknown method {request['method']!r}")
-            result = getattr(loaded, request["method"])(**request["arguments"])
+            method = getattr(loaded, request["method"])
+            if loaded.first_start():
+                done = threading.Event()
+                reporter = threading.Thread(target=report, args=(loaded, lambda m: wire.write(replies, m), done))
+                reporter.start()
+                try:
+                    result = method(**request["arguments"])
+                finally:
+                    done.set()
+                    reporter.join()
+            else:
+                result = method(**request["arguments"])
             if isinstance(result, tuple):
                 result, arrays = result
             reply = {"result": result}

@@ -70,6 +70,8 @@ _SIGNATURES = {
     "prelimina_api_version": (ctypes.c_uint32, []),
     "prelimina_version": (ctypes.c_char_p, []),
     "prelimina_max_particles": (ctypes.c_uint32, []),
+    "prelimina_first_start": (ctypes.c_int, []),
+    "prelimina_compile_progress": (None, [_c_uint64_p, _c_uint64_p]),
     "prelimina_last_error_code": (ctypes.c_char_p, []),
     "prelimina_last_error_message": (ctypes.c_char_p, []),
     "prelimina_session_create_from_file": (
@@ -96,7 +98,8 @@ _SIGNATURES = {
     "prelimina_session_load_checkpoint": (ctypes.c_int, [ctypes.c_void_p, ctypes.c_char_p]),
     "prelimina_session_destroy": (None, [ctypes.c_void_p]),
 }
-_OPTIONAL = {"prelimina_max_particles"}  # not in the first libraries
+# Not in the first libraries.
+_OPTIONAL = {"prelimina_max_particles", "prelimina_first_start", "prelimina_compile_progress"}
 
 
 def _load(lib_path: str) -> ctypes.CDLL:
@@ -149,7 +152,19 @@ class Engine:
         limited = hasattr(self._lib, "prelimina_max_particles")
         return {"api_version": self._lib.prelimina_api_version(),
                 "version": self._lib.prelimina_version().decode("utf-8", "replace"),
-                "max_particles": self._lib.prelimina_max_particles() if limited else 0}
+                "max_particles": self._lib.prelimina_max_particles() if limited else 0,
+                "first_start": self.first_start()}
+
+    def first_start(self) -> bool:
+        """Whether this engine has yet to run a step on this computer, and so
+        still has its GPU programs to compile."""
+        return hasattr(self._lib, "prelimina_first_start") and bool(self._lib.prelimina_first_start())
+
+    def compiled_programs(self) -> int:
+        """The one method that another thread may use during a call."""
+        finished = ctypes.c_uint64()
+        self._lib.prelimina_compile_progress(ctypes.byref(finished), None)
+        return finished.value
 
     def validate(self, setup_json: str, base_path: str, backend: str) -> None:
         """Parse and check a setup without creating a GPU device."""
