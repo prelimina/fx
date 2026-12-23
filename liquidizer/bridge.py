@@ -25,6 +25,9 @@ LIBRARY_NAME = {"win32": "liquidizer_engine.dll", "darwin": "libliquidizer_engin
 # The GPU backend the add-on is tested with on each platform.
 DEFAULT_BACKEND = "metal" if sys.platform == "darwin" else "vulkan"
 HOST = os.path.join(os.path.dirname(os.path.abspath(__file__)), "host", "main.py")
+FULL_VERSION_URL = "https://github.com/prelimina/fx#full-version"
+# Most particles the engine runs, 0 for no limit; None until it first starts.
+particle_limit: int | None = None
 # Closing the GPU device takes well under a second; a hung driver never ends.
 _EXIT_TIMEOUT_S = 20.0
 
@@ -88,6 +91,7 @@ class _Host:
     """A running engine host. Not thread-safe: one owner at a time."""
 
     def __init__(self, lib_path: str):
+        global particle_limit
         if not os.path.isfile(lib_path):
             raise FileNotFoundError(f"Liquidizer engine not found: {lib_path}")
         # Inside Blender sys.executable is the bundled Python, not Blender.
@@ -96,6 +100,7 @@ class _Host:
             stdin=subprocess.PIPE, stdout=subprocess.PIPE, creationflags=_creation_flags())
         try:
             self.info = self.call("info")
+            particle_limit = self.info["max_particles"]
         except BaseException:
             self.close()
             raise
@@ -132,7 +137,7 @@ class _Host:
         limit = getattr(self, "info", {}).get("max_particles", 0)
         if limit and "max_particles" in message:
             return BridgeError(status, "particle_limit", f"this scene needs more than {limit:,} particles, "
-                               "the most this engine runs; lower the resolution or use less liquid")
+                               "the most the free version runs; lower the resolution or use less liquid")
         return BridgeError(status, code, f"{method}: {message}")
 
     def close(self) -> None:

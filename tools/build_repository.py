@@ -29,7 +29,7 @@ PAGE = """<!doctype html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Liquidizer for Blender</title>
+<title>{name} for Blender</title>
 <style>
 body {{ font: 17px/1.6 system-ui, sans-serif; max-width: 40rem; margin: 4rem auto; padding: 0 1.25rem;
        background: #000; color: #f3efe6; }}
@@ -41,13 +41,14 @@ code {{ background: #1c1a18; padding: .15rem .4rem; overflow-wrap: anywhere; }}
 </style>
 </head>
 <body>
-<h1>Liquidizer</h1>
+<h1>{name}</h1>
 <p>{tagline}. Version {version}, for Blender {blender} or newer.</p>
 <p>Drag the button for your system into Blender:</p>
 <p>{links}</p>
 <p>Or add the repository yourself in <em>Edit &gt; Preferences &gt; Get Extensions &gt; Repositories</em>:<br>
 <code>{site}/index.json</code></p>
-<p><a href="https://github.com/prelimina/fx">Source code and manual</a></p>
+<p><a href="https://github.com/prelimina/fx">Source code and manual</a> ·
+<a href="https://github.com/prelimina/fx#full-version">Full version</a></p>
 </body>
 </html>
 """
@@ -72,7 +73,7 @@ def write_site(index: dict, site_dir: str) -> None:
         json.dump(index, fh, indent=2)
     first = packages[0]
     with open(os.path.join(site_dir, "index.html"), "w", encoding="utf-8") as fh:
-        fh.write(PAGE.format(tagline=html.escape(first["tagline"]), version=first["version"],
+        fh.write(PAGE.format(name=html.escape(first["name"]), tagline=html.escape(first["tagline"]), version=first["version"],
                              blender=first["blender_version_min"], links="\n".join(links), site=SITE))
 
 

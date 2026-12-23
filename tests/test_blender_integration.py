@@ -13,6 +13,8 @@ import json
 import os
 import sys
 import tempfile
+from types import SimpleNamespace
+from unittest.mock import MagicMock
 
 import bpy
 
@@ -92,6 +94,11 @@ def main():
     else:
         print("PHASE1 validate_setup did not finish:", scene.liquidizer.last_status)
         raise SystemExit("validate_setup failed (engine validation is required)")
+    # The panel draws, and says what the free version runs.
+    layout = MagicMock()
+    bpy.types.LIQUIDIZER_PT_simulation.draw(SimpleNamespace(layout=layout), bpy.context)
+    layout.row().label.assert_called_with(text="Free: up to 1 million particles")
+    assert layout.row().operator().url.endswith("#full-version")
     print("PHASE1_PASS")
 
 

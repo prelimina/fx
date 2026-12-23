@@ -42,6 +42,7 @@ def setup(tmp_path):
 def test_session(engine, setup, tmp_path):
     with bridge.Session(engine, setup) as session:
         assert session.host.info == {"api_version": 1, "version": "stub", "max_particles": 1_000_000}
+        assert bridge.particle_limit == 1_000_000  # what the panel shows
         session.initialize()
         assert session.advance_to(0.05) == 10
         mesh = session.surface_mesh(velocities=True, normals=False)

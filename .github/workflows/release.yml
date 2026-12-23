@@ -61,7 +61,7 @@ jobs:
           name: packages
           path: dist
       # The packages first: the index that names them goes live after.
-      - run: gh release create "$GITHUB_REF_NAME" dist/*.zip --title "Liquidizer ${GITHUB_REF_NAME#v}" --generate-notes
+      - run: gh release create "$GITHUB_REF_NAME" dist/*.zip --title "Liquidizer Free ${GITHUB_REF_NAME#v}" --generate-notes
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}

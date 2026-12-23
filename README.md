@@ -1,6 +1,6 @@
-# Liquidizer
+# Liquidizer Free
 
-GPU liquid simulation for Blender. Tag objects as liquid, walls, inflows and
+GPU liquid simulation for Blender, with up to 1 million particles. Tag objects as liquid, walls, inflows and
 outflows, bake, and render: the add-on sends the scene to the
 [Prelimina](https://prelimina.com) FLIP engine and brings the liquid's surface
 back as a mesh, with velocities for motion blur.
@@ -31,7 +31,7 @@ and updates the add-on itself. Once the first one is out:
    into Blender, or
 2. add `https://prelimina.github.io/fx/index.json` in *Edit > Preferences > Get
    Extensions > Repositories > Add Remote Repository* and install Liquidizer
-   from the list.
+   Free from the list.
 
 ## First simulation
 
@@ -74,6 +74,11 @@ so hide the container or make it glass. *Render from Alembic* plays the bake
 through Blender's own Alembic cache instead, for render farms and other programs.
 
 **Limits.** One liquid, with no simulated air, foam or bubbles.
+
+## Full version
+
+Liquidizer Free simulates up to 1,000,000 particles. A paid full version without
+that limit is planned; this section will link to it.
 
 ## How it works
 
@@ -131,5 +136,4 @@ The host program in `liquidizer/host/` and `tests/stub_engine.c` are under the
 [MIT licence](liquidizer/host/LICENSE).
 
 The engine is a separate, closed-source program by PLASMICA d.o.o. Released
-packages include it with its own licence, in `liquidizer/lib/`. That engine
-simulates up to 1,000,000 particles.
+packages include it with its own licence, in `liquidizer/lib/`.
