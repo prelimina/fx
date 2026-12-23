@@ -48,7 +48,7 @@ code {{ background: #1c1a18; padding: .15rem .4rem; overflow-wrap: anywhere; }}
 <p>Or add the repository yourself in <em>Edit &gt; Preferences &gt; Get Extensions &gt; Repositories</em>:<br>
 <code>{site}/index.json</code></p>
 <p><a href="https://github.com/prelimina/fx">Source code and manual</a> ·
-<a href="https://github.com/prelimina/fx#full-version">Full version</a></p>
+<a href="https://github.com/prelimina/fx#alpha">About the alpha</a></p>
 </body>
 </html>
 """

@@ -22,6 +22,8 @@ def compiler() -> str | None:
 def build(out_dir: str) -> str:
     os.makedirs(out_dir, exist_ok=True)
     path = os.path.join(os.path.abspath(out_dir), NAME)
+    if compiler() is None:
+        raise SystemExit("no C compiler found: put cc, clang or gcc on the PATH, or set $CC")
     flags = ["-D_CRT_SECURE_NO_WARNINGS"] if sys.platform == "win32" else ["-fPIC"]
     subprocess.run([compiler(), "-shared", "-O1", *flags, "-o", path, os.path.join(HERE, "stub_engine.c")],
                    check=True)

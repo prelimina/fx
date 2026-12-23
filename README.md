@@ -1,4 +1,4 @@
-# Liquidizer Free
+# Liquidizer
 
 GPU liquid simulation for Blender, with up to 1 million particles. Tag objects as liquid, walls, inflows and
 outflows, bake, and render: the add-on sends the scene to the
@@ -30,8 +30,8 @@ and updates the add-on itself. Once the first one is out:
 1. Open <https://prelimina.github.io/fx> and drag the button for your system
    into Blender, or
 2. add `https://prelimina.github.io/fx/index.json` in *Edit > Preferences > Get
-   Extensions > Repositories > Add Remote Repository* and install Liquidizer
-   Free from the list.
+   Extensions > Repositories > Add Remote Repository* and install Liquidizer from
+   the list.
 
 ## First simulation
 
@@ -75,10 +75,11 @@ through Blender's own Alembic cache instead, for render farms and other programs
 
 **Limits.** One liquid, with no simulated air, foam or bubbles.
 
-## Full version
+## Alpha
 
-Liquidizer Free simulates up to 1,000,000 particles. A paid full version without
-that limit is planned; this section will link to it.
+Liquidizer is in alpha: expect rough edges, and tell us about them in the
+[issues](https://github.com/prelimina/fx/issues). It simulates up to 1,000,000
+particles. A paid licence that lifts the limit is planned for later.
 
 ## How it works
 
@@ -124,10 +125,10 @@ LIQUIDIZER_ENGINE=liquidizer/lib/libliquidizer_engine.so python tests/run_blende
 Set `BLENDER` if Blender is not on the PATH. `python tools/build_zip.py` makes a
 zip without the engine for *Install from Disk*.
 
-**Release.** Raise `version` in `liquidizer/blender_manifest.toml`, commit, and
-push the tag `vX.Y.Z`. The release workflow packages the add-on for each platform
-with the engine pinned in `engine.json`, publishes a GitHub release, and updates
-the extension repository.
+**Release.** Raise `version` in `liquidizer/blender_manifest.toml` on `main`. The
+release workflow then packages the add-on for each platform with the engine pinned
+in `engine.json`, publishes a GitHub release, and updates the extension
+repository, from which Blender offers the new version to everyone who has it.
 
 ## Licence
 

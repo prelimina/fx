@@ -1,12 +1,14 @@
-# Push a tag vX.Y.Z that matches blender_manifest.toml: this builds one package
-# per platform with the engine pinned in engine.json, publishes them as a GitHub
-# release, and updates the extension repository on GitHub Pages, from which
-# Blender installs and updates the add-on.
+# A version of the add-on on main that has no release yet is released: one package
+# per platform with the engine pinned in engine.json, as a GitHub release, and the
+# extension repository on GitHub Pages, from which Blender installs and updates
+# the add-on. Raise the version in blender_manifest.toml to release; the pull
+# requests that bring a new engine do.
 name: Release
 
 on:
   push:
-    tags: ['v[0-9]*']
+    branches: [main]
+    paths: [liquidizer/blender_manifest.toml, engine.json]
 
 permissions:
   contents: read
@@ -16,7 +18,27 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  version:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: version
+        run: |
+          tag=v$(sed -n 's/^version = "\(.*\)"$/\1/p' liquidizer/blender_manifest.toml)
+          if [ -z "$(jq -r .version engine.json)" ]; then
+            echo "::notice::engine.json names no engine yet: nothing to release"
+          elif [ -n "$(git ls-remote --tags origin "refs/tags/$tag")" ]; then
+            echo "::notice::$tag is released already"
+          else
+            echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          fi
+
   package:
+    needs: version
+    if: needs.version.outputs.tag != ''
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -24,10 +46,6 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.13'
-      - name: The tag matches the manifest
-        run: |
-          version=$(sed -n 's/^version = "\(.*\)"$/\1/p' liquidizer/blender_manifest.toml)
-          test "v$version" = "$GITHUB_REF_NAME" || { echo "::error::manifest has version $version"; exit 1; }
       - run: python tools/fetch_engine.py --all
       - run: for engine in build/engine/*.zip; do python tools/build_zip.py --engine "$engine"; done
       - uses: ./.github/actions/blender
@@ -45,7 +63,7 @@ jobs:
           path: site
 
   publish:
-    needs: package
+    needs: [version, package]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -61,8 +79,9 @@ jobs:
           name: packages
           path: dist
       # The packages first: the index that names them goes live after.
-      - run: gh release create "$GITHUB_REF_NAME" dist/*.zip --title "Liquidizer Free ${GITHUB_REF_NAME#v}" --generate-notes
+      - run: gh release create "$TAG" dist/*.zip --target "$GITHUB_SHA" --title "Liquidizer ${TAG#v}" --generate-notes
         env:
+          TAG: ${{ needs.version.outputs.tag }}
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
       - id: pages

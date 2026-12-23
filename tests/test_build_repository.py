@@ -13,7 +13,7 @@ import build_repository  # noqa: E402
 
 def test_site_points_at_the_release(tmp_path):
     index = {"version": "v1", "blocklist": [], "data": [{
-        "id": "liquidizer", "name": "Liquidizer Free", "tagline": "Liquid & more", "version": "1.2.3", "blender_version_min": "4.3.0",
+        "id": "liquidizer", "name": "Liquidizer", "tagline": "Liquid & more", "version": "1.2.3", "blender_version_min": "4.3.0",
         "platforms": [system], "archive_url": f"./liquidizer-1.2.3-{system}.zip",
         "archive_size": 1, "archive_hash": "sha256:0"} for system in ("windows-x64", "linux-x64")]}
     build_repository.write_site(index, str(tmp_path))
@@ -22,4 +22,4 @@ def test_site_points_at_the_release(tmp_path):
     assert written["data"][0]["archive_url"] == url
     page = (tmp_path / "index.html").read_text(encoding="utf-8")
     assert f"{url}?repository=https%3A%2F%2Fprelimina.github.io%2Ffx%2Findex.json&amp;platforms=windows-x64" in page
-    assert "Liquid &amp; more" in page and "<h1>Liquidizer Free</h1>" in page
+    assert "Liquid &amp; more" in page and "<h1>Liquidizer</h1>" in page

@@ -2,7 +2,7 @@ schema_version = "1.0.0"
 
 id = "liquidizer"
 version = "0.1.0"
-name = "Liquidizer Free"
+name = "Liquidizer"
 tagline = "GPU liquid simulation with up to 1 million particles"
 maintainer = "Prelimina <licensing@prelimina.com>"
 type = "add-on"

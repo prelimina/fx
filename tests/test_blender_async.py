@@ -47,7 +47,7 @@ def make_cube(name, location, size):
     return obj
 
 
-def wait_for(predicate, timeout=120.0):
+def wait_for(predicate, timeout=300.0):  # a new engine first compiles its shaders
     deadline = time.monotonic() + timeout
     while not predicate():
         assert time.monotonic() < deadline, "timed out"

@@ -1,6 +1,6 @@
 """Run the headless Blender tests, several at a time.
 
-  python tests/run_blender_tests.py [--stub] [--jobs N] [NAME ...]
+  python tests/run_blender_tests.py [--stub] [--jobs N] [--skip NAME ...] [NAME ...]
 
 NAME is a test's file name without ``test_blender_`` and ``.py``; the default is
 every test the engine at hand can run. Set $BLENDER if Blender is not on the
@@ -42,6 +42,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--stub", action="store_true")
     parser.add_argument("--jobs", type=int, default=2)
+    parser.add_argument("--skip", nargs="+", default=[], metavar="NAME")
     parser.add_argument("names", nargs="*")
     args = parser.parse_args()
 
@@ -57,9 +58,10 @@ def main() -> int:
     if not environment.get("LIQUIDIZER_ZIP") and "zip_install" in names:
         names.remove("zip_install")
         print("SKIP zip_install (LIQUIDIZER_ZIP is not set)")
+    names = [n for n in args.names or names if n not in args.skip]
     failed = []
     with ThreadPoolExecutor(args.jobs) as pool:
-        for name, passed, seconds, output in pool.map(lambda n: run(n, environment), args.names or names):
+        for name, passed, seconds, output in pool.map(lambda n: run(n, environment), names):
             print(f"{'PASS' if passed else 'FAIL'} {name} ({seconds:.0f} s)", flush=True)
             if not passed:
                 failed.append(name)

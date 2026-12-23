@@ -23,8 +23,8 @@ class LIQUIDIZER_PT_simulation(bpy.types.Panel):
         props = context.scene.liquidizer
         if bridge.particle_limit != 0:
             row = layout.row()
-            row.label(text="Free: up to 1 million particles")
-            row.operator("wm.url_open", text="Full Version", icon="URL").url = bridge.FULL_VERSION_URL
+            row.label(text="Alpha: up to 1 million particles")
+            row.operator("wm.url_open", text="Details", icon="URL").url = bridge.LIMIT_URL
         # Everything else is automatic: domain = tagged objects' bounds,
         # adaptive CFL step, gravity from Scene > Gravity; backend and
         # library live in the add-on preferences.
