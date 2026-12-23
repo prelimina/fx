@@ -1,0 +1,20 @@
+schema_version = "1.0.0"
+
+id = "liquidizer"
+version = "0.1.0"
+name = "Liquidizer"
+tagline = "GPU liquid simulation powered by the Prelimina engine"
+maintainer = "Prelimina <licensing@prelimina.com>"
+type = "add-on"
+website = "https://github.com/prelimina/fx"
+tags = ["Physics"]
+
+blender_version_min = "4.3.0"
+
+license = ["SPDX:GPL-3.0-or-later", "SPDX:MIT"]
+copyright = ["2026 PLASMICA d.o.o."]
+
+platforms = ["linux-x64", "windows-x64", "macos-arm64"]
+
+[permissions]
+files = "Write setup files, exported meshes and simulation caches"

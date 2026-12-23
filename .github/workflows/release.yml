@@ -1,0 +1,69 @@
+# Push a tag vX.Y.Z that matches blender_manifest.toml: this builds one package
+# per platform with the engine pinned in engine.json, publishes them as a GitHub
+# release, and updates the extension repository on GitHub Pages, from which
+# Blender installs and updates the add-on.
+name: Release
+
+on:
+  push:
+    tags: ['v[0-9]*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: The tag matches the manifest
+        run: |
+          version=$(sed -n 's/^version = "\(.*\)"$/\1/p' liquidizer/blender_manifest.toml)
+          test "v$version" = "$GITHUB_REF_NAME" || { echo "::error::manifest has version $version"; exit 1; }
+      - run: python tools/fetch_engine.py --all
+      - run: for engine in build/engine/*.zip; do python tools/build_zip.py --engine "$engine"; done
+      - uses: ./.github/actions/blender
+        with:
+          version: 5.3.1
+      - run: for package in dist/*.zip; do "$BLENDER" -b --factory-startup --command extension validate "$package"; done
+      - run: python tools/build_repository.py dist site
+      - uses: actions/upload-artifact@v4
+        with:
+          name: packages
+          path: dist/*.zip
+          if-no-files-found: error
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+  publish:
+    needs: package
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: packages
+          path: dist
+      # The packages first: the index that names them goes live after.
+      - run: gh release create "$GITHUB_REF_NAME" dist/*.zip --title "Liquidizer ${GITHUB_REF_NAME#v}" --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+      - id: pages
+        uses: actions/deploy-pages@v4

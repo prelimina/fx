@@ -1,0 +1,44 @@
+name: Install Blender
+description: Download Blender (cached), and put its path in $BLENDER
+inputs:
+  version:
+    description: X.Y.Z
+    required: true
+runs:
+  using: composite
+  steps:
+    - uses: actions/cache@v4
+      with:
+        path: ~/blender-download
+        key: blender-${{ inputs.version }}-${{ runner.os }}
+    - shell: bash
+      env:
+        VERSION: ${{ inputs.version }}
+      run: |
+        set -euo pipefail
+        case "$RUNNER_OS" in
+          Linux) file="blender-$VERSION-linux-x64.tar.xz" ;;
+          Windows) file="blender-$VERSION-windows-x64.zip" ;;
+          macOS) file="blender-$VERSION-macos-arm64.dmg" ;;
+        esac
+        mkdir -p ~/blender-download ~/blender
+        cd ~/blender-download
+        [ -f "$file" ] || curl -fsSL --retry 5 --retry-all-errors -o "$file" \
+          "https://download.blender.org/release/Blender${VERSION%.*}/$file"
+        case "$RUNNER_OS" in
+          Linux)
+            sudo apt-get update -q
+            sudo apt-get install -qy libxi6 libxxf86vm1 libxfixes3 libxrender1 libxkbcommon0 libsm6 libice6 libgl1 libegl1
+            tar -xf "$file" -C ~/blender --strip-components=1
+            blender=~/blender/blender ;;
+          Windows)
+            7z x -y -o"$HOME/blender" "$file" > /dev/null
+            blender="$(cygpath -m "$HOME/blender/${file%.zip}/blender.exe")" ;;
+          macOS)
+            hdiutil attach -quiet -nobrowse -mountpoint /tmp/blender-image "$file"
+            cp -R /tmp/blender-image/Blender.app ~/blender/
+            hdiutil detach -quiet /tmp/blender-image
+            blender=~/blender/Blender.app/Contents/MacOS/Blender ;;
+        esac
+        "$blender" --version
+        echo "BLENDER=$blender" >> "$GITHUB_ENV"
