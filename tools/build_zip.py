@@ -22,6 +22,7 @@ import zipfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PACKAGE_DIR = os.path.join(ROOT, "liquidizer")
+ENGINE_LICENCE = os.path.join(ROOT, "docs", "ENGINE_LICENSE.md")
 DEFAULT_OUT = os.path.join(ROOT, "dist")
 PLATFORMS = ("windows-x64", "linux-x64", "macos-arm64")
 
@@ -47,7 +48,7 @@ def bundle_manifest(platform: str) -> str:
     so Blender refuses it elsewhere, and naming the engine's own licence."""
     text = _replace_line(read_manifest(), "platforms", json.dumps([platform]))
     return _replace_line(text, "license", json.dumps(
-        ["SPDX:GPL-3.0-or-later", "SPDX:MIT", "LicenseRef-Prelimina-Licence"]))
+        ["SPDX:GPL-3.0-or-later", "SPDX:MIT", "LicenseRef-Liquidizer-Engine-Licence"]))
 
 
 def package_files() -> list[str]:
@@ -56,7 +57,7 @@ def package_files() -> list[str]:
     for folder, folders, names in os.walk(PACKAGE_DIR):
         folders[:] = sorted(d for d in folders if d not in ("__pycache__", "lib"))
         found += [os.path.relpath(os.path.join(folder, n), PACKAGE_DIR).replace(os.sep, "/")
-                  for n in sorted(names) if n.endswith(".py") or n in ("blender_manifest.toml", "LICENSE")]
+                  for n in sorted(names) if n.endswith(".py") or n in ("blender_manifest.toml", "LICENSE", "logo.png")]
     return found
 
 
@@ -73,6 +74,9 @@ def build(engine: str | None = None, out_dir: str = DEFAULT_OUT) -> str:
                 if info.filename.startswith("/") or "\\" in info.filename or ".." in info.filename.split("/"):
                     raise SystemExit(f"{engine}: unsafe path {info.filename!r}")
                 libraries[info.filename] = zf.read(info)
+        with open(ENGINE_LICENCE, "rb") as fh:
+            if libraries.get("LICENSE.md") != fh.read():
+                raise SystemExit(f"{engine}: its LICENSE.md is not docs/ENGINE_LICENSE.md, the terms users are shown")
         manifest = bundle_manifest(platform)
         name += f"-{platform}"
     os.makedirs(out_dir, exist_ok=True)

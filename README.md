@@ -1,3 +1,5 @@
+<img src="docs/site/logo.svg" width="96" alt="">
+
 # Liquidizer
 
 GPU liquid simulation for Blender, with up to 1 million particles. Tag objects as liquid, walls, inflows and
@@ -20,7 +22,7 @@ back as a mesh, with velocities for motion blur.
 ## Requirements
 
 Blender 4.3 or newer, on Windows or Linux with a Vulkan GPU, or on a Mac with
-Apple silicon.
+Apple silicon. The first releases are for Windows; Linux and Mac follow.
 
 ## Install
 
@@ -33,10 +35,15 @@ and updates the add-on itself. Once the first one is out:
    Extensions > Repositories > Add Remote Repository* and install Liquidizer from
    the list.
 
+**Updates.** Tick *Check for Updates on Startup* when Blender adds the repository.
+Blender then tells you when a new version is out, and *Install Available Updates*
+in the menu of *Get Extensions* installs it.
+
 ## First simulation
 
 *Add > Liquidizer > Quick Setup: Dam Break*, then **Bake Cache** in the
-**Liquidizer** tab of the sidebar (N). Play the timeline.
+**Liquidizer** tab of the sidebar (N). Play the timeline. The first bake on a
+computer starts slowly, because the engine prepares its GPU programs once.
 
 ## Use
 
@@ -77,9 +84,15 @@ through Blender's own Alembic cache instead, for render farms and other programs
 
 ## Alpha
 
-Liquidizer is in alpha: expect rough edges, and tell us about them in the
-[issues](https://github.com/prelimina/fx/issues). It simulates up to 1,000,000
-particles. A paid licence that lifts the limit is planned for later.
+Liquidizer is in alpha and free, for your own and for paid work. Expect rough
+edges, and tell us about them in the [issues](https://github.com/prelimina/fx/issues).
+The [engine's licence](docs/ENGINE_LICENSE.md) has two conditions:
+
+- **Credit.** Everything you publish that was made with it must mention
+  Liquidizer: "Made with Liquidizer" in the credits, caption or description.
+- **Limit.** A simulation has up to 1,000,000 particles.
+
+A paid licence for larger simulations is planned for later.
 
 ## How it works
 
@@ -122,13 +135,22 @@ liquid need it too, and a GPU:
 LIQUIDIZER_ENGINE=liquidizer/lib/libliquidizer_engine.so python tests/run_blender_tests.py --jobs 1
 ```
 
+With *Developer Extras* on in Blender's preferences, *Edit > Operator Search* also
+finds *Generate Setup JSON*, which writes the file the engine reads, and *Validate
+Setup*, which has the engine check it without a GPU.
+
 Set `BLENDER` if Blender is not on the PATH. `python tools/build_zip.py` makes a
 zip without the engine for *Install from Disk*.
 
 **Release.** Raise `version` in `liquidizer/blender_manifest.toml` on `main`. The
 release workflow then packages the add-on for each platform with the engine pinned
 in `engine.json`, publishes a GitHub release, and updates the extension
-repository, from which Blender offers the new version to everyone who has it.
+repository, where users' Blender finds the new version.
+
+**Engine updates.** Each Prelimina release, or a build in between, makes a new
+engine, runs these tests with it on a GPU, uploads it here as an `engine-<version>` release, and opens a
+pull request made with `tools/update_engine.py`, which pins the engine and raises
+the add-on's version. Merging it is the release.
 
 ## Licence
 
@@ -137,4 +159,9 @@ The host program in `liquidizer/host/` and `tests/stub_engine.c` are under the
 [MIT licence](liquidizer/host/LICENSE).
 
 The engine is a separate, closed-source program by PLASMICA d.o.o. Released
-packages include it with its own licence, in `liquidizer/lib/`.
+packages include it under the [Liquidizer Engine Licence](docs/ENGINE_LICENSE.md),
+which lets you use it for free if you credit Liquidizer.
+
+The logo (`liquidizer/logo.png`, `docs/site/logo.svg`) is PLASMICA's trademark and
+not covered by these licences: a modified version of the add-on needs its own. The
+fonts in `docs/site/` are under the SIL Open Font License beside them.

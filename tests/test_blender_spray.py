@@ -53,7 +53,6 @@ props = scene.liquidizer
 assert bpy.ops.liquidizer.quick_setup_dam_break() == {"FINISHED"}
 addon.menus._make_box("step", (0.4, -0.4, 0.0), (0.7, 0.4, 0.3), "COLLIDER")
 props.resolution_cells = 48
-props.spray = True
 scene.frame_start, scene.frame_end = 1, 24
 
 
@@ -119,12 +118,10 @@ np.testing.assert_allclose(after[2].mean(0), before[2].mean(0), atol=1e-4)
 assert obj.hide_render and not alembic.hide_render
 assert [m.type for m in obj.modifiers] == ["NODES"] and obj.modifiers[0].show_render
 
-# Without spray the next bake has none, and the old droplets go.
-props.spray = False
+# The next bake replaces the droplets of the old one.
 scene.frame_end = 3
-plain = bake_dir("plain")
+bake_dir("next")
 assert bpy.ops.liquidizer.bake_cache() == {"FINISHED"}, props.last_status
-assert not [name for name in os.listdir(plain) if "spray" in name]
 assert playback.output_object(scene, playback.SPRAY_ALEMBIC_OBJECT_NAME) is None
 scene.frame_set(2)
 assert len(obj.data.vertices) == 0

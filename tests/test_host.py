@@ -55,7 +55,7 @@ def test_session(engine, setup, tmp_path):
         state = session.save_state()
         session.advance_to(0.1)
         positions, velocities, ids = session.particle_motion()
-        assert ids.tolist() == list(range(8)) and positions.shape == velocities.shape == (8, 3)
+        assert ids.tolist() == list(range(256)) and positions.shape == velocities.shape == (256, 3)
         session.restore_state(state)
         assert session.get_time() == (0.05, 0.005, 10)
         assert state.info()[0] == 0.05

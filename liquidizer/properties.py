@@ -142,11 +142,6 @@ class LiquidizerSceneSettings(bpy.types.PropertyGroup):
         name="Show particles",
         description="Live preview only: overlay the FLIP particle point cloud",
         default=False, update=_preview_particles_update)
-    spray: bpy.props.BoolProperty(
-        name="Spray",
-        description="Bake fine droplets where the liquid is thrown apart, in place of "
-                    "smooth blobs. Takes effect with the next bake",
-        default=False)
     baking: bpy.props.BoolProperty(name="Baking", default=False, options={"SKIP_SAVE"})
     cache_path: bpy.props.StringProperty(name="Cache index (meta.json)", default="")
     cache_frames: bpy.props.IntProperty(name="Cached frames", default=0)

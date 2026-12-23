@@ -6,9 +6,15 @@ Draw only — generation lives in ``operators``/``scene_io``."""
 
 from __future__ import annotations
 
+import os
+
 import bpy
+import bpy.utils.previews
 
 from . import bridge, mapping, operators, properties, scene_io
+
+
+_icons = None  # preview collection, while registered
 
 
 class LIQUIDIZER_PT_simulation(bpy.types.Panel):
@@ -18,22 +24,22 @@ class LIQUIDIZER_PT_simulation(bpy.types.Panel):
     bl_region_type = "UI"
     bl_category = "Liquidizer"
 
+    def draw_header(self, context):
+        self.layout.label(icon_value=_icons["logo"].icon_id)
+
     def draw(self, context):
         layout = self.layout
         props = context.scene.liquidizer
         if bridge.particle_limit != 0:
-            row = layout.row()
-            row.label(text="Alpha: up to 1 million particles")
-            row.operator("wm.url_open", text="Details", icon="URL").url = bridge.LIMIT_URL
+            column = layout.column(align=True)  # short lines: the sidebar is narrow
+            column.label(text="Alpha: up to 1 million particles")
+            column.label(text='Credit: "Made with Liquidizer"')
+            column.operator("wm.url_open", text="Limit and Credit", icon="URL").url = bridge.LIMIT_URL
         # Everything else is automatic: domain = tagged objects' bounds,
         # adaptive CFL step, gravity from Scene > Gravity; backend and
         # library live in the add-on preferences.
         layout.prop(props, "resolution_cells")
         layout.prop(props, "cache_dir")
-        layout.prop(props, "spray")
-        layout.separator()
-        layout.operator("liquidizer.generate_setup")
-        layout.operator("liquidizer.validate_setup")
         layout.separator()
         if props.baking:
             layout.operator("liquidizer.stop_bake")
@@ -161,6 +167,9 @@ CLASSES = (LIQUIDIZER_PT_simulation, LIQUIDIZER_PT_object)
 
 
 def register():
+    global _icons
+    _icons = bpy.utils.previews.new()
+    _icons.load("logo", os.path.join(os.path.dirname(__file__), "logo.png"), "IMAGE")
     for cls in CLASSES:
         bpy.utils.register_class(cls)
 
@@ -168,3 +177,4 @@ def register():
 def unregister():
     for cls in reversed(CLASSES):
         bpy.utils.unregister_class(cls)
+    bpy.utils.previews.remove(_icons)

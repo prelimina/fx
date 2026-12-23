@@ -94,11 +94,16 @@ def main():
     else:
         print("PHASE1 validate_setup did not finish:", scene.liquidizer.last_status)
         raise SystemExit("validate_setup failed (engine validation is required)")
-    # The panel draws, and names the particle limit.
+    # The panel draws, and names the particle limit and the credit.
     layout = MagicMock()
+    bpy.types.LIQUIDIZER_PT_simulation.draw_header(SimpleNamespace(layout=layout), bpy.context)
+    # Blender assigns no icon ids in background mode, but it reads the image.
+    icons = sys.modules[bpy.types.LIQUIDIZER_PT_simulation.__module__]._icons
+    assert tuple(icons["logo"].image_size) == (64, 64), "the logo did not load"
     bpy.types.LIQUIDIZER_PT_simulation.draw(SimpleNamespace(layout=layout), bpy.context)
-    layout.row().label.assert_called_with(text="Alpha: up to 1 million particles")
-    assert layout.row().operator().url.endswith("#alpha")
+    layout.column().label.assert_any_call(text="Alpha: up to 1 million particles")
+    layout.column().label.assert_any_call(text='Credit: "Made with Liquidizer"')
+    assert layout.column().operator().url.endswith("#alpha")
     print("PHASE1_PASS")
 
 

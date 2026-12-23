@@ -3,7 +3,7 @@
 """Spray: fine droplets where the liquid is thrown apart.
 
 FLIP cannot resolve water finer than a cell: the surface mesher wraps stray
-particles in smooth cell-sized blobs. With spray on, a bake picks the
+particles in smooth cell-sized blobs. A bake picks the
 particles that have few neighbours and are in free fall (a thin film on a
 floor has few neighbours too), leaves their blobs out of the surface, and
 playback breaks each one into a cluster of small droplets.

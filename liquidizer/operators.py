@@ -51,7 +51,6 @@ def _generate_setup_inner(context: bpy.types.Context) -> dict:
         duration_s=mapping.frame_time(scene.frame_end + 1, scene.frame_start,
                                       scene.render.fps, scene.render.fps_base),
         unit_scale=scene.unit_settings.scale_length,
-        spray=props.spray,
     )
     generated = build_setup(fluids, colliders, settings, fluid_mesh_paths=fluid_mesh_paths,
                             inlets=inlets, outlets=outlets)
@@ -119,6 +118,9 @@ class LIQUIDIZER_OT_validate_setup(bpy.types.Operator):
 # of a ~370k-particle dam break is ~23 MB and takes ~0.2 s to write.
 CHECKPOINT_INTERVAL_S = 30.0
 CHECKPOINT_NAME = "checkpoint.bin"
+# The engine compiles its shaders once per PC: 40 s instead of 5 for a small
+# dam break. Short, or the sidebar cuts it off.
+STARTING = "Preparing GPU, slow the first time"
 META_VERSION = 2
 
 
@@ -203,7 +205,6 @@ class _BakeJob:
         self._async: Future | None = None
         self._checkpoint_frame: int | None = None
         self._checkpoints_supported = True
-        self.spray = self.props.spray
         self._last_checkpoint = time.monotonic()
         self.resume_from: int | None = self._resume_point() if resume else None
         lib, setup_path, backend = (bridge.find_library(properties.lib_path()),
@@ -273,16 +274,15 @@ class _BakeJob:
                 if ((stale.startswith("frame_") and stale.endswith(".bin"))
                         or stale in (cache_io.META_NAME, CHECKPOINT_NAME)):
                     cache_io.remove_file(os.path.join(self.cache_dir, stale))
-        if self.spray:
-            # Spray is told from thin films by the velocity a frame earlier,
-            # and stays spray until it lands.
-            self._spray_selector = spray.Selector(
-                self.generated["discretization"]["spacing"],
-                self.generated["domain"]["gravity"]["value"])
-            _positions, velocities, ids = session.particle_motion()
-            before = (cache_io.read_spray(os.path.join(self.cache_dir, cache_io.spray_filename(self.resume_from)))
-                      if self.resume_from is not None else ())
-            self._spray_selector.remember(velocities, ids, before)
+        # Spray is told from thin films by the velocity a frame earlier,
+        # and stays spray until it lands.
+        self._spray_selector = spray.Selector(
+            self.generated["discretization"]["spacing"],
+            self.generated["domain"]["gravity"]["value"])
+        _positions, velocities, ids = session.particle_motion()
+        before = (cache_io.read_spray(os.path.join(self.cache_dir, cache_io.spray_filename(self.resume_from)))
+                  if self.resume_from is not None else ())
+        self._spray_selector.remember(velocities, ids, before)
         self._last_checkpoint = time.monotonic()
         self._initialized = True
 
@@ -334,17 +334,15 @@ class _BakeJob:
         # No normals: nothing reads them (Blender computes its own, also
         # for the Alembic export); they were 24% of a 1M-particle frame.
         mesh = session.surface_mesh(velocities=True, normals=False)
-        positions, indices, velocities = mesh.positions, mesh.indices, mesh.velocities
-        entry = {"frame": frame, "file": cache_io.frame_filename(frame), "time": mesh.time}
-        if self.spray:
-            spacing = self.generated["discretization"]["spacing"]
-            particles, speeds, ids = session.particle_motion()
-            records = self._spray_selector.select(
-                particles, speeds, ids, 0.0 if frame == self.frame_start else self.fps_base / self.fps)
-            positions, indices, velocities, records = spray.replace_blobs(
-                positions, indices, velocities, records, particles, ids, spacing)
-            entry["spray"] = cache_io.spray_filename(frame)
-            cache_io.write_spray(os.path.join(self.cache_dir, entry["spray"]), records)
+        entry = {"frame": frame, "file": cache_io.frame_filename(frame), "time": mesh.time,
+                 "spray": cache_io.spray_filename(frame)}
+        particles, speeds, ids = session.particle_motion()
+        records = self._spray_selector.select(
+            particles, speeds, ids, 0.0 if frame == self.frame_start else self.fps_base / self.fps)
+        positions, indices, velocities, records = spray.replace_blobs(
+            mesh.positions, mesh.indices, mesh.velocities, records, particles, ids,
+            self.generated["discretization"]["spacing"])
+        cache_io.write_spray(os.path.join(self.cache_dir, entry["spray"]), records)
         cache_io.write_frame(os.path.join(self.cache_dir, entry["file"]), frame,
                              positions, mesh.normals, indices, velocities)
         entry.update(vertex_count=len(positions), index_count=len(indices))
@@ -505,7 +503,7 @@ class LIQUIDIZER_OT_bake_cache(bpy.types.Operator):
             return {"CANCELLED"}
         self._job = job
         self._shown = 0
-        job.props.last_status = "Bake starting (initializing the solver)"
+        job.props.last_status = STARTING
         wm = context.window_manager
         wm.progress_begin(0.0, 1.0)
         _end_modal_ui()  # a stale timer from an interrupted bake, if any
@@ -535,10 +533,9 @@ class LIQUIDIZER_OT_bake_cache(bpy.types.Operator):
         try:
             mesh = cache_io.read_frame(os.path.join(job.cache_dir, cache_io.frame_filename(frame)))
             playback.update_cache_object(job.scene, mesh.positions, mesh.indices, mesh.velocities)
-            if job.spray:
-                playback.update_spray_object(
-                    job.scene, cache_io.read_spray(os.path.join(job.cache_dir, cache_io.spray_filename(frame))),
-                    job.generated["discretization"]["spacing"])
+            playback.update_spray_object(
+                job.scene, cache_io.read_spray(os.path.join(job.cache_dir, cache_io.spray_filename(frame))),
+                job.generated["discretization"]["spacing"])
         except (OSError, ValueError):
             pass  # display only
         for area in getattr(context.screen, "areas", ()):
@@ -842,7 +839,7 @@ class LIQUIDIZER_OT_start_preview(bpy.types.Operator):
             self.report({"ERROR"}, str(exc))
             return {"CANCELLED"}
         if context.scene.liquidizer.preview_active and not bpy.app.background:
-            context.scene.liquidizer.last_status = "Live preview starting (initializing the solver)"
+            context.scene.liquidizer.last_status = STARTING
         else:
             context.scene.liquidizer.last_status = "Live preview running"
         self.report({"INFO"}, "Live preview started")

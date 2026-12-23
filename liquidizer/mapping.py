@@ -211,7 +211,6 @@ class Settings:
     # Blender units, world axes. None: tagged objects' bounds + margin_cells.
     domain: tuple[Vec3, Vec3] | None = None
     duration_s: float = 1.0
-    spray: bool = False  # the bake needs particle ids
     unit_scale: float = 1.0  # metres per Blender unit (scene.unit_settings.scale_length)
 
 
@@ -664,7 +663,7 @@ def build_setup(
         "interactions": [{"surface_tension": liquid.surface_tension}],
         "flip": {"variant": "single_phase",
                  "particles": {"max_particles": particle_ceiling(domain_lower, domain_upper, spacing)},
-                 **({"diagnostics": {"particle_identity": True}} if settings.spray else {}),
+                 "diagnostics": {"particle_identity": True},  # spray follows particles by id
                  # Conserves the liquid's volume beside deforming walls too.
                  **({"density_projection": {"mode": "on"}}
                     if any(c.deform_keys for c in colliders) else {})},

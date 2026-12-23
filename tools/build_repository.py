@@ -16,12 +16,14 @@ from __future__ import annotations
 import html
 import json
 import os
+import shutil
 import subprocess
 import sys
 from urllib.parse import urlencode
 
 RELEASES = "https://github.com/prelimina/fx/releases/download"
 SITE = "https://prelimina.github.io/fx"
+ASSETS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "docs", "site")
 SYSTEMS = {"windows-x64": "Windows", "linux-x64": "Linux", "macos-arm64": "macOS (Apple silicon)"}
 
 PAGE = """<!doctype html>
@@ -30,25 +32,40 @@ PAGE = """<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{name} for Blender</title>
+<link rel="icon" href="logo.svg">
 <style>
-body {{ font: 17px/1.6 system-ui, sans-serif; max-width: 40rem; margin: 4rem auto; padding: 0 1.25rem;
-       background: #000; color: #f3efe6; }}
-h1 {{ font: 500 2.6rem/1.1 Georgia, serif; }}
-a {{ color: #ff8a65; }}
-.drag {{ display: inline-block; margin: 0 .5rem .75rem 0; padding: .6rem 1.1rem; border: 1px solid #ff8a65;
-         border-radius: 2rem; text-decoration: none; }}
-code {{ background: #1c1a18; padding: .15rem .4rem; overflow-wrap: anywhere; }}
+@font-face {{ font-family: Fraunces; src: url(Fraunces-Soft.woff2); font-weight: 100 900; }}
+@font-face {{ font-family: Quicksand; src: url(Quicksand-Variable.ttf); font-weight: 300 700; }}
+body {{ font: 500 17px/1.6 Quicksand, system-ui, sans-serif; margin: 0; background: #f4f4f4; color: #292929; }}
+header {{ background: #000; color: #f4f4f4; padding: 3rem 0; }}
+header div, main {{ max-width: 40rem; margin: 0 auto; padding: 0 1.25rem; }}
+header img {{ width: 6rem; margin-left: -.7rem; }}
+h1 {{ font: 360 3.4rem/1.1 Fraunces, Georgia, serif; margin: 0 0 .5rem; }}
+main {{ padding: 2rem 1.25rem 4rem; }}
+a {{ color: #a84e46; }}
+.drag {{ display: inline-block; margin: 0 .5rem .75rem 0; padding: .6rem 1.4rem; border-radius: 6px;
+         background: #000; color: #f4f4f4; font-weight: 700; text-decoration: none; }}
+code {{ background: #e4e4e4; padding: .15rem .4rem; overflow-wrap: anywhere; }}
 </style>
 </head>
 <body>
+<header><div>
+<img src="logo.svg" alt="">
 <h1>{name}</h1>
 <p>{tagline}. Version {version}, for Blender {blender} or newer.</p>
+</div></header>
+<main>
+<p>Free during the alpha, for your own and for paid work. Everything you publish that was made with it must
+mention Liquidizer: see the <a href="https://github.com/prelimina/fx/blob/main/docs/ENGINE_LICENSE.md">licence</a>,
+which you accept by installing.</p>
 <p>Drag the button for your system into Blender:</p>
 <p>{links}</p>
 <p>Or add the repository yourself in <em>Edit &gt; Preferences &gt; Get Extensions &gt; Repositories</em>:<br>
 <code>{site}/index.json</code></p>
+<p>Tick <em>Check for Updates on Startup</em> when Blender adds the repository, and it tells you about new versions.</p>
 <p><a href="https://github.com/prelimina/fx">Source code and manual</a> ·
 <a href="https://github.com/prelimina/fx#alpha">About the alpha</a></p>
+</main>
 </body>
 </html>
 """
@@ -68,7 +85,7 @@ def write_site(index: dict, site_dir: str) -> None:
                            "blender_version_min": package["blender_version_min"]})
         links.append(f'<a class="drag" href="{html.escape(package["archive_url"])}?{html.escape(query)}">'
                      f"{SYSTEMS[system]}</a>")
-    os.makedirs(site_dir, exist_ok=True)
+    shutil.copytree(ASSETS, site_dir, dirs_exist_ok=True)
     with open(os.path.join(site_dir, "index.json"), "w", encoding="utf-8") as fh:
         json.dump(index, fh, indent=2)
     first = packages[0]

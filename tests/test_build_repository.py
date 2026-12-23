@@ -5,6 +5,7 @@ Run: python -m pytest tests/test_build_repository.py -q
 
 import json
 import os
+import re
 import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools"))
@@ -23,3 +24,5 @@ def test_site_points_at_the_release(tmp_path):
     page = (tmp_path / "index.html").read_text(encoding="utf-8")
     assert f"{url}?repository=https%3A%2F%2Fprelimina.github.io%2Ffx%2Findex.json&amp;platforms=windows-x64" in page
     assert "Liquid &amp; more" in page and "<h1>Liquidizer</h1>" in page
+    assert "ENGINE_LICENSE.md" in page
+    assert all((tmp_path / name).is_file() for name in re.findall(r'(?:src="|url\()([^")]+)', page))

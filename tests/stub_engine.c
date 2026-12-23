@@ -179,16 +179,19 @@ API int prelimina_session_get_surface_mesh(void *handle, surface_mesh *m)
     return OK;
 }
 
+/* 32 at each corner: a bake takes a particle with fewer neighbours for spray. */
+#define PARTICLES 256
+
 API int prelimina_session_get_particle_positions(void *handle, particle_positions *p)
 {
     const session *s = handle;
     p->time = s->time;
     p->frame = frame_of(s->time);
-    p->count = 8;
-    if ((p->positions && p->positions_capacity < 24) || (p->velocities && p->velocities_capacity < 24)
-        || (p->ids && p->ids_capacity < 8))
+    p->count = PARTICLES;
+    if ((p->positions && p->positions_capacity < 3 * PARTICLES)
+        || (p->velocities && p->velocities_capacity < 3 * PARTICLES) || (p->ids && p->ids_capacity < PARTICLES))
         return fail(BUFFER_TOO_SMALL, "buffer_too_small", "buffer below count");
-    for (int i = 0; i < 8; ++i) {
+    for (int i = 0; i < PARTICLES; ++i) {
         const float velocity[3] = {(float)SPEED, 0.0f, 0.0f};
         if (p->positions) corner(s, i, p->positions + 3 * i);
         if (p->velocities) memcpy(p->velocities + 3 * i, velocity, sizeof velocity);
