@@ -1,4 +1,6 @@
 {
-  "version": "",
-  "sha256": {}
+  "version": "0.4.4.1",
+  "sha256": {
+    "windows-x64": "e8b51508c6e2580c7cace545ccc6fe531774c26b107ac730331b080f13200770"
+  }
 }
