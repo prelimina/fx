@@ -1,4 +1,4 @@
-<img src="docs/site/logo.svg" width="96" alt="">
+<a href="https://prelimina.github.io/fx"><img src="docs/site/hero.jpg" alt="A wave crashes through glowing letters that spell Liquidizer"></a>
 
 # Liquidizer
 
@@ -145,7 +145,8 @@ zip without the engine for *Install from Disk*.
 **Release.** Raise `version` in `liquidizer/blender_manifest.toml` on `main`. The
 release workflow then packages the add-on for each platform with the engine pinned
 in `engine.json`, publishes a GitHub release, and updates the extension
-repository, where users' Blender finds the new version.
+repository, where users' Blender finds the new version. A change to `docs/site/` or
+`tools/build_repository.py` only updates the install page.
 
 **Engine updates.** Each Prelimina release, or a build in between, makes a new
 engine, runs these tests with it on a GPU, uploads it here as an `engine-<version>` release, and opens a
@@ -163,5 +164,6 @@ packages include it under the [Liquidizer Engine Licence](docs/ENGINE_LICENSE.md
 which lets you use it for free if you credit Liquidizer.
 
 The logo (`liquidizer/logo.png`, `docs/site/logo.svg`) is PLASMICA's trademark and
-not covered by these licences: a modified version of the add-on needs its own. The
+not covered by these licences: a modified version of the add-on needs its own. Feel
+free to use the film and picture in `docs/site/` when you write about Liquidizer. The
 fonts in `docs/site/` are under the SIL Open Font License beside them.

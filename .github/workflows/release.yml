@@ -2,13 +2,14 @@
 # per platform with the engine pinned in engine.json, as a GitHub release, and the
 # extension repository on GitHub Pages, from which Blender installs and updates
 # the add-on. Raise the version in blender_manifest.toml to release; the pull
-# requests that bring a new engine do.
+# requests that bring a new engine do. A change to the page alone rebuilds the site
+# from the packages already released.
 name: Release
 
 on:
   push:
     branches: [main]
-    paths: [liquidizer/blender_manifest.toml, engine.json]
+    paths: [liquidizer/blender_manifest.toml, engine.json, docs/site/**, tools/build_repository.py]
 
 permissions:
   contents: read
@@ -23,6 +24,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       tag: ${{ steps.version.outputs.tag }}
+      released: ${{ steps.version.outputs.released }}
     steps:
       - uses: actions/checkout@v4
       - id: version
@@ -31,14 +33,15 @@ jobs:
           if [ -z "$(jq -r .version engine.json)" ]; then
             echo "::notice::engine.json names no engine yet: nothing to release"
           elif [ -n "$(git ls-remote --tags origin "refs/tags/$tag")" ]; then
-            echo "::notice::$tag is released already"
+            echo "tag=$tag" >> "$GITHUB_OUTPUT"
+            echo "released=true" >> "$GITHUB_OUTPUT"
           else
             echo "tag=$tag" >> "$GITHUB_OUTPUT"
           fi
 
   package:
     needs: version
-    if: needs.version.outputs.tag != ''
+    if: needs.version.outputs.tag != '' && needs.version.outputs.released != 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -52,15 +55,11 @@ jobs:
         with:
           version: 5.3.1
       - run: for package in dist/*.zip; do "$BLENDER" -b --factory-startup --command extension validate "$package"; done
-      - run: python tools/build_repository.py dist site
       - uses: actions/upload-artifact@v4
         with:
           name: packages
           path: dist/*.zip
           if-no-files-found: error
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: site
 
   publish:
     needs: [version, package]
@@ -68,21 +67,47 @@ jobs:
     timeout-minutes: 15
     permissions:
       contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: packages
+          path: dist
+      - run: gh release create "$TAG" dist/*.zip --target "$GITHUB_SHA" --title "Liquidizer ${TAG#v}" --generate-notes
+        env:
+          TAG: ${{ needs.version.outputs.tag }}
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+
+  # After the packages: the index names them.
+  site:
+    needs: [version, publish]
+    if: >-
+      !cancelled() && needs.version.outputs.tag != '' &&
+      (needs.version.outputs.released == 'true' || needs.publish.result == 'success')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
       pages: write
       id-token: write
     environment:
       name: github-pages
       url: ${{ steps.pages.outputs.page_url }}
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
         with:
-          name: packages
-          path: dist
-      # The packages first: the index that names them goes live after.
-      - run: gh release create "$TAG" dist/*.zip --target "$GITHUB_SHA" --title "Liquidizer ${TAG#v}" --generate-notes
+          python-version: '3.13'
+      - run: gh release download "$TAG" --pattern 'liquidizer-*.zip' --dir dist
         env:
           TAG: ${{ needs.version.outputs.tag }}
           GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
+      - uses: ./.github/actions/blender
+        with:
+          version: 5.3.1
+      - run: python tools/build_repository.py dist site
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
       - id: pages
         uses: actions/deploy-pages@v4

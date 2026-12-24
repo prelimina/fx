@@ -33,15 +33,23 @@ PAGE = """<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{name} for Blender</title>
 <link rel="icon" href="logo.svg">
+<meta name="description" content="{tagline}">
+<meta property="og:title" content="{name} for Blender">
+<meta property="og:description" content="{tagline}">
+<meta property="og:image" content="{site}/hero.jpg">
+<meta name="twitter:card" content="summary_large_image">
 <style>
 @font-face {{ font-family: Fraunces; src: url(Fraunces-Soft.woff2); font-weight: 100 900; }}
 @font-face {{ font-family: Quicksand; src: url(Quicksand-Variable.ttf); font-weight: 300 700; }}
 body {{ font: 500 17px/1.6 Quicksand, system-ui, sans-serif; margin: 0; background: #f4f4f4; color: #292929; }}
-header {{ background: #000; color: #f4f4f4; padding: 3rem 0; }}
+header {{ background: #000; color: #f4f4f4; padding-bottom: 1.5rem; }}
+video {{ display: block; width: 100%; max-width: 80rem; aspect-ratio: 5 / 2; margin: 0 auto;
+         object-fit: cover; object-position: 50% 82%; mask-composite: intersect;
+         mask-image: linear-gradient(90deg, transparent, #000 9% 91%, transparent), linear-gradient(#000 80%, transparent); }}
 header div, main {{ max-width: 40rem; margin: 0 auto; padding: 0 1.25rem; }}
 header img {{ width: 6rem; margin-left: -.7rem; }}
 h1 {{ font: 360 3.4rem/1.1 Fraunces, Georgia, serif; margin: 0 0 .5rem; }}
-main {{ padding: 2rem 1.25rem 4rem; }}
+main {{ padding: 1.5rem 1.25rem 4rem; }}
 a {{ color: #a84e46; }}
 .drag {{ display: inline-block; margin: 0 .5rem .75rem 0; padding: .6rem 1.4rem; border-radius: 6px;
          background: #000; color: #f4f4f4; font-weight: 700; text-decoration: none; }}
@@ -49,7 +57,10 @@ code {{ background: #e4e4e4; padding: .15rem .4rem; overflow-wrap: anywhere; }}
 </style>
 </head>
 <body>
-<header><div>
+<header>
+<video src="hero.mp4" poster="hero.jpg" autoplay muted loop playsinline
+aria-label="A wave crashes through glowing letters that spell Liquidizer"></video>
+<div>
 <img src="logo.svg" alt="">
 <h1>{name}</h1>
 <p>{tagline}. Version {version}, for Blender {blender} or newer.</p>
@@ -63,6 +74,8 @@ which you accept by installing.</p>
 <p>Or add the repository yourself in <em>Edit &gt; Preferences &gt; Get Extensions &gt; Repositories</em>:<br>
 <code>{site}/index.json</code></p>
 <p>Tick <em>Check for Updates on Startup</em> when Blender adds the repository, and it tells you about new versions.</p>
+<p>The film above was simulated with {name} inside its particle limit, in under four minutes on an RTX 5070 Ti,
+and rendered in Blender.</p>
 <p><a href="https://github.com/prelimina/fx">Source code and manual</a> ·
 <a href="https://github.com/prelimina/fx#alpha">About the alpha</a></p>
 </main>
