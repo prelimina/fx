@@ -16,8 +16,7 @@ back as a mesh, with velocities for motion blur.
   Bake* continues where the last one stopped.
 - **Alembic**: render farms need neither the add-on nor a GPU for the liquid.
 
-> **Status:** preparing the first release. The add-on is complete and tested, but
-> there is no public engine package yet, so there is nothing to install today.
+> **Status:** alpha, for Windows. [Install it](https://prelimina.github.io/fx).
 
 ## Requirements
 
@@ -27,7 +26,7 @@ Apple silicon. The first releases are for Windows; Linux and Mac follow.
 ## Install
 
 Releases are published as a Blender extension repository, so Blender installs
-and updates the add-on itself. Once the first one is out:
+and updates the add-on itself:
 
 1. Open <https://prelimina.github.io/fx> and drag the button for your system
    into Blender, or
